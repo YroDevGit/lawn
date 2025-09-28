@@ -260,6 +260,9 @@
 </head>
 
 <body>
+    <div align='center'>
+        <h3>ADMIN - MANAGE</h3>
+    </div>
     <div class="modal fade" id="myModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">

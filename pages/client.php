@@ -806,9 +806,10 @@
 
                             plbl.addEventListener("click", () => {
                                 plotname.value = newname;
-                                $cid = plbl.getAttribute("plnum");
-                                localStorage.setItem("plotid", $cid);
-                                PlotNameModal.show();
+                                twal.info({
+                                    title: `#${newname}`,
+                                    text: `This is plot #${newname}`
+                                });
                             });
                         }
 
