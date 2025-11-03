@@ -273,7 +273,7 @@
                 </div>
                 <form id="updateplot">
                     <div class="modal-body">
-                        
+
                         <div class="form-group">
                             <label for="">Plot #:</label>
                             <input type="text" class="form-control" id="plotname" name="plotname">
@@ -308,7 +308,7 @@
         </div>
     </div>
 
-    <div class="modal fade" id="locationmodal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="locationmodal" style="z-index: 9999999;" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
@@ -353,7 +353,48 @@
                             <label for="">Downpayment:</label>
                             <input type="text" class="form-control" value="" id="dp" name="dp">
                         </div>
+                        <div class='form-group' style="padding: 10px 0px;">
+                            <table border="1">
+                                <thead>
+                                    <th>years</th>
+                                    <th>price</th>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1 year</td>
+                                        <td id="year1"></td>
+                                    </tr>
+                                    <tr>
+                                        <td>2 years</td>
+                                        <td id="year2"></td>
+                                    </tr>
+                                    <tr>
+                                        <td>3 years</td>
+                                        <td id="year3"></td>
+                                    </tr>
+                                    <tr>
+                                        <td>4 years</td>
+                                        <td id="year4"></td>
+                                    </tr>
+                                    <tr>
+                                        <td>5 years</td>
+                                        <td id="year5"></td>
+                                    </tr>
+                                </tbody>
 
+                            </table>
+                        </div>
+                        <div class="form-group">
+                            <label for="">longitude:</label>
+                            <input type="text" class="form-control" value="" id="f_long" name="long">
+                        </div>
+                        <div class="form-group">
+                            <label for="">latitude:</label>
+                            <input type="text" class="form-control" value="" id="f_lat" name="lat">
+                        </div>
+                        <div class="form-group" style="padding: 20px 0px;color:blue; cursor:pointer;">
+                            <span id="locate1"><i class="fas fa-map-marker-alt"></i> Locate this grave</span>
+                        </div>
                         <div class="form-group">
                             <label for="">Status:</label>
                             <select name="grvstatus" id="grvstatus" class="form-control">
@@ -394,6 +435,15 @@
     <script type="module" src="assets/ctr/twal.js"></script>
     <script type="module" src="assets/ctr/ctr.js"></script>
     <script src="assets/ctr/loading.js"></script>
+    <style>
+        tr {
+            border: solid 1px gray;
+        }
+
+        table {
+            width: 100%;
+        }
+    </style>
     <script>
         LOADING.load(true);
 
@@ -548,7 +598,7 @@
 
         mapEl.addEventListener("click", (e) => {
             const grave = e.target.closest(".grv");
-            if (!grave) return; 
+            if (!grave) return;
 
             const plotId = grave.getAttribute("plot");
             const graveId = grave.dataset.grave;
@@ -708,28 +758,37 @@
 
 
         function zoomDefault(destLat, destLng, zoom = 14) {
-            return new Promise((resolve, reject) => {
-                if (!navigator.geolocation) {
-                    reject("Geolocation not supported by your browser");
-                } else {
-                    navigator.geolocation.getCurrentPosition(
-                        position => {
-                            const startLat = position.coords.latitude;
-                            const startLng = position.coords.longitude;
-                            const url = `https://map.project-osrm.org/?loc=${startLat},${startLng}&loc=${destLat},${destLng}&hl=en&alt=0&z=14`;
-                            resolve(url);
-                        },
-                        err => {
-                            console.warn("GPS not available, using default start location.");
-                            const defaultStartLat = 10.1773737;
-                            const defaultStartLng = 122.9143407;
-                            const url = `https://map.project-osrm.org/?loc=${defaultStartLat},${defaultStartLng}&loc=${destLat},${destLng}&hl=en&alt=0&z=14`;
-                            resolve(url);
-                        }
-                    );
+    return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+            reject("Geolocation not supported by your browser");
+        } else {
+            navigator.geolocation.getCurrentPosition(
+                position => {
+                    const startLat = position.coords.latitude;
+                    const startLng = position.coords.longitude;
+
+                    // Open OSM viewer centered between start and destination
+                    const midLat = (startLat + destLat) / 2;
+                    const midLng = (startLng + destLng) / 2;
+
+                    const url = `https://www.openstreetmap.org/?mlat=${destLat}&mlon=${destLng}&zoom=${zoom}#map=${zoom}/${midLat}/${midLng}`;
+                    resolve(url);
+                },
+                err => {
+                    console.warn("GPS not available, using default start location.");
+                    const defaultStartLat = 10.1773737;
+                    const defaultStartLng = 122.9143407;
+                    const midLat = (defaultStartLat + destLat) / 2;
+                    const midLng = (defaultStartLng + destLng) / 2;
+
+                    const url = `https://www.openstreetmap.org/?mlat=${destLat}&mlon=${destLng}&zoom=${zoom}#map=${zoom}/${midLat}/${midLng}`;
+                    resolve(url);
                 }
-            });
+            );
         }
+    });
+}
+
 
 
         let locmodal = new bootstrap.Modal(document.getElementById("locationmodal"));
@@ -741,7 +800,7 @@
                 if (send.code == 200) {
                     let data = send.data;
                     data.forEach(column => {
-                        CTR.set_html("#services", `<option value='${column.id}'>${column.servicename}</option>`);
+                        CTR.add_html("#services", `<option value='${column.id}'>${column.type}</option>`);
                     });
                 }
             }
@@ -884,7 +943,13 @@
                                     price.value = data?.price ?? "";
                                     dp.value = data?.dp ?? "";
                                     services.value = data?.service ?? 1;
+                                    console.log(data);
+                                    document.querySelector("#f_long").value = data?.longitude ?? "0";
+                                    document.querySelector("#f_lat").value = data?.latitude ?? "0";
+                                    //long.value = data.longitude ?? "0";
+                                    //lat.value = data.latitude ?? "0";
                                     grvmodal.show();
+                                    displayPriceList();
                                 });
                             }
                         });
@@ -937,7 +1002,7 @@
             LOADING.load(true);
             let latitude = lat.value ?? null;
             let longitude = long.value ?? null;
-            if(! latitude || ! longitude){
+            if (!latitude || !longitude) {
                 LOADING.load(false);
                 twal.err("Please fill latitude and longitude field");
                 return;
@@ -947,5 +1012,48 @@
             LOADING.load(false);
             locmodal.show();
         });
+
+        CTR.click("#locate1", async () => {
+            LOADING.load(true);
+            let latitude = f_lat.value ?? null;
+            let longitude = f_long.value ?? null;
+            if (!latitude || !longitude) {
+                LOADING.load(false);
+                twal.err("Please fill latitude and longitude field");
+                return;
+            }
+            let src = await zoomDefault(latitude, longitude);
+            iframe.src = src;
+            LOADING.load(false);
+            locmodal.show();
+        });
+
+
+        document.querySelector("#services").addEventListener("change", () => {
+            displayPriceList();
+        });
+
+        function displayPriceList() {
+            let s_id = document.querySelector("#services").value;
+            tyrax.post({
+                url: "servicedetails",
+                request: {
+                    id: s_id
+                },
+                response: (send) => {
+                    if (send.code == 200) {
+                        let data = send.data;
+                        price.value = data.lot_price
+                        dp.value = data.down_payment
+                        year1.innerHTML = data.one_year
+                        year2.innerHTML = data.two_years
+                        year3.innerHTML = data.three_years
+                        year4.innerHTML = data.four_years
+                        year5.innerHTML = data.five_years
+                    }
+                }
+            });
+        }
+
     });
 </script>

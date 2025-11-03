@@ -10,6 +10,7 @@ define("tblplot", "phase3");
 define("tblgrave", "grave");
 define("tblbooking", "booking");
 define('tblservices', 'services');
+define('tblpricelist', 'lawn_pricelist');
 
 
 $page = $_GET['page'] ?? "admin";

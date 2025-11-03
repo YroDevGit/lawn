@@ -307,7 +307,7 @@
                 <form id="bookgrave">
                     <div class="modal-body">
                         <div class="form-group" style="padding: 20px 0px;color:blue; cursor:pointer;">
-                            <span id="locate"><i class="fas fa-map-marker-alt"></i> Locate this plot</span>
+                            <span id="locate"><i class="fas fa-map-marker-alt"></i> Locate this grave</span>
                         </div>
                         <div class="form-group">
                             <label for="">Fullname:</label>
@@ -385,6 +385,11 @@
     <script type="module" src="assets/ctr/twal.js"></script>
     <script type="module" src="assets/ctr/ctr.js"></script>
     <script src="assets/ctr/loading.js"></script>
+    <style>
+        .leaflet-routing-container {
+            display: none;
+        }
+    </style>
     <script>
         LOADING.load(true);
 
@@ -828,6 +833,9 @@
                                 let cg = await settleGRV(grvelm);
                                 let check = cg['code'];
                                 let data = cg['data'];
+                                let llat = data?.latitude || null;
+                                let srvc = data?.service || null;
+                                let llong = data?.longitude || null;
                                 let dbplot = cg?.plot ?? {};
                                 let booked = cg?.booked ?? 0;
                                 let dbstat = dbplot?.status ?? 1;
@@ -846,25 +854,71 @@
                                         if (sts == 0) {
                                             grvelm.style.background = "black";
                                         } else {
-                                            grvelm.addEventListener("click", () => {
+                                            grvelm.addEventListener("click", async () => {
                                                 localStorage.setItem("selgrave", grvelm.getAttribute("atr"));
-                                                tyrax.get({
-                                                    url: "getplot.php&plot=" + plbl.getAttribute("plnum"),
-                                                    response: (send) => {
-                                                        if (send.code == 200) {
-                                                            let getdata = send.data;
-                                                            let getlat = getdata?.latitude ?? 0;
-                                                            let getlong = getdata?.longitude ?? 0;
-                                                            locate.setAttribute("lat", "");
-                                                            locate.setAttribute("long", "");
-                                                            if (getlat && getlong) {
-                                                                locate.setAttribute("lat", getlat);
-                                                                locate.setAttribute("long", getlong);
-                                                            }
-                                                            grvmodal.show();
-                                                        }
+                                                if (!llat || !llong) {
+                                                    twal.err("Latitude and longitude not set");
+                                                    return;
+                                                }
+
+                                                let s_data = await getService(srvc);
+                                                console.log(s_data);
+                                                twal.ask({
+                                                    title: s_data.type,
+                                                    html: "true",
+                                                    text: `
+                                                    <table style='width:100%' border='1'>
+                                                        <thead>
+                                                            <thead>
+                                                                <th>Year</th>
+                                                                <th>Price</th>
+                                                            </thead>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr>
+                                                                <td>price</td>
+                                                                <td>${s_data.lot_price}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Downpayment</td>
+                                                                <td>${s_data.down_payment}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Lawn type</td>
+                                                                <td>${s_data.type}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>1 Year</td>
+                                                                <td>${s_data.one_year}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>2 Years</td>
+                                                                <td>${s_data.two_years}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>3 Years</td>
+                                                                <td>${s_data.three_years}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>4 Years</td>
+                                                                <td>${s_data.four_years}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>5 Years</td>
+                                                                <td>${s_data.five_years}</td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                    `
+                                                }).then((click) => {
+                                                    if (click.confirm) {
+                                                        locate.setAttribute("lat", llat);
+                                                        locate.setAttribute("long", llong);
+                                                        grvmodal.show();
                                                     }
                                                 })
+
+
                                             });
                                         }
                                     }
@@ -887,6 +941,25 @@
         });
 
         setTimeout(() => LOADING.load(false), 4000);
+
+        async function getService(id) {
+            return new Promise((resolve, reject) => {
+                tyrax.post({
+                    url: "getpricelist",
+                    request: {
+                        id: id
+                    },
+                    response: (send) => {
+                        if (send.code == 200) {
+                            let data = send.data;
+                            resolve(data);
+                        } else {
+                            resolve([]);
+                        }
+                    }
+                })
+            });
+        }
 
         CTR.submit("#updateplot", (data) => {
             tyrax.post({

@@ -13,6 +13,8 @@ $g = $exp[2]; // main ID sng grave
 $stat = post("grvstatus");
 $gravename = post("gravename");
 $service = post("services");
+$long = post("long");
+$lat = post("lat");
 
 $price = post("price");
 $dp = post("dp");
@@ -29,19 +31,27 @@ if (! $stat) {
     response(["code" => 404, "message" => "Status is required"]);
 }
 
-if(! $price){
+if (! $price) {
     response(["code" => 404, "message" => "Price is required"]);
 }
 
-if(! $dp){
+if (! $dp) {
     response(["code" => 404, "message" => "Downpayment is required"]);
 }
 
-if(! is_numeric($price)){
+if (! $long) {
+    response(["code" => 404, "message" => "Longitude is required"]);
+}
+
+if (! $lat) {
+    response(["code" => 404, "message" => "Latitude is required"]);
+}
+
+if (! is_numeric($price)) {
     response(["code" => 404, "message" => "Please input valid price"]);
 }
 
-if(! is_numeric($dp)){
+if (! is_numeric($dp)) {
     response(["code" => 404, "message" => "Please input valid downpayment"]);
 }
 
@@ -57,13 +67,15 @@ if ($find) {
         "phase" => 3,
         "service" => $service,
         "price" => $price,
-        "dp"=> $dp,
+        "dp" => $dp,
+        "longitude" => $long,
+        "latitude" => $lat,
         "date_added" => now()
     ], ["plot_id" => $plot, "grave_id" => $g]);
-    response(["code" => 200, "message" => "Grave updated", "stat"=>$stat]);
+    response(["code" => 200, "message" => "Grave updated", "stat" => $stat]);
 }
 
-DB::insert($table,[
+DB::insert($table, [
     "plot_id" => $plot,
     "grave_id" => $g,
     "status" => $stat,
@@ -71,8 +83,10 @@ DB::insert($table,[
     "service" => $service,
     "code" => $id,
     "price" => $price,
-    "dp"=> $dp,
+    "dp" => $dp,
     "phase" => 3,
+    "longitude" => $long,
+    "latitude" => $lat,
     "date_added" => now()
 ]);
 
